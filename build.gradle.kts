@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-
 plugins {
     kotlin("multiplatform") version "2.5.0"
 }
@@ -7,7 +5,6 @@ plugins {
 kotlin {
     jvm()
 
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         nodejs()
         binaries.executable()
