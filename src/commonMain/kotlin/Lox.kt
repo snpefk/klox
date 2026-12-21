@@ -9,6 +9,7 @@ sealed class Status {
 }
 
 fun run(source: String): Status  {
+    val interpreter = Interpreter()
     hadError = false
 
     val scanner = Scanner(source)
@@ -24,6 +25,9 @@ fun run(source: String): Status  {
 
     // Stop if there was a syntax error.
     if (hadError) return Status.Error
+
+    interpreter.interpret(expression)
+
     if (hadRuntimeError) return Status.RuntimeError
 
     println(AstPrinter().print(expression!!))
@@ -36,7 +40,7 @@ fun error(line: Int, message: String) {
 }
 
 fun runtimeError(error: RuntimeError) {
-    println("${error.message}\n[line ${error.token.line}]")
+    println("${error.message}\n[line ${error.token?.line}]")
     hadRuntimeError = true
 }
 

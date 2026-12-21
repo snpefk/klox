@@ -1,4 +1,4 @@
 class RuntimeError(
-    val token: Token,
+    val token: Token?,
     message: String?
 ) : Throwable(message)
