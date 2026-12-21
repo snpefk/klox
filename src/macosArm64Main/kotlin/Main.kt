@@ -25,8 +25,12 @@ private fun runFile(path: String) {
         println("Cannot read $path: ${e.message}")
         exitProcess(66)
     }
-
-    if (!run(source)) exitProcess(65)
+    when (val status = run(source)) {
+        is Status.Warning -> println(status.msg)
+        is Status.Error -> exitProcess(65)
+        is Status.RuntimeError -> exitProcess(70)
+        is Status.Success -> return
+    }
 }
 
 private fun runPrompt() {

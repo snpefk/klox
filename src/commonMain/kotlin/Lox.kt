@@ -1,13 +1,21 @@
 private var hadError = false
+private var hadRuntimeError = false
 
-fun run(source: String): Boolean {
+sealed class Status {
+    object Success: Status()
+    data class Warning(val msg: String) : Status()
+    object Error : Status()
+    object RuntimeError: Status()
+}
+
+fun run(source: String): Status  {
     hadError = false
 
     val scanner = Scanner(source)
     val tokens: List<Token> = scanner.scanTokens()
 
     if (tokens.isEmpty()) {
-        return false // todo: print more verbose error message
+        Status.Warning("There were no tokens to parse")
     }
 
     val parser = Parser(tokens)
@@ -15,15 +23,21 @@ fun run(source: String): Boolean {
 
 
     // Stop if there was a syntax error.
-    if (hadError) return false
+    if (hadError) return Status.Error
+    if (hadRuntimeError) return Status.RuntimeError
 
     println(AstPrinter().print(expression!!))
 
-    return true
+    return Status.Success
 }
 
 fun error(line: Int, message: String) {
     report(line, "", message)
+}
+
+fun runtimeError(error: RuntimeError) {
+    println("${error.message}\n[line ${error.token.line}]")
+    hadRuntimeError = true
 }
 
 // todo: leaking abstraction?
