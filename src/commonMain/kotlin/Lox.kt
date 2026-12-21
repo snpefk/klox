@@ -4,13 +4,22 @@ fun run(source: String): Boolean {
     hadError = false
 
     val scanner = Scanner(source)
-    val tokens: List<Token?> = scanner.scanTokens()
+    val tokens: List<Token> = scanner.scanTokens()
 
-    for (token in tokens) {
-        println(token)
+    if (tokens.isEmpty()) {
+        return false // todo: print more verbose error message
     }
 
-    return !hadError
+    val parser = Parser(tokens)
+    val expression = parser.parse()
+
+
+    // Stop if there was a syntax error.
+    if (hadError) return false
+
+    println(AstPrinter().print(expression!!))
+
+    return true
 }
 
 fun error(line: Int, message: String) {
