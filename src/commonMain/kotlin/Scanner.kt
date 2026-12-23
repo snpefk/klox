@@ -80,7 +80,6 @@ class Scanner(
 
         val text: String = source.substring(start, current)
         addToken(keywords[text] ?: TokenType.IDENTIFIER)
-        addToken(TokenType.IDENTIFIER)
     }
 
     private fun number() {
