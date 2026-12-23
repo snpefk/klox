@@ -20,17 +20,14 @@ fun run(source: String): Status  {
     }
 
     val parser = Parser(tokens)
-    val expression = parser.parse()
-
+    val statements: List<Stmt> = parser.parse()
 
     // Stop if there was a syntax error.
     if (hadError) return Status.Error
 
-    interpreter.interpret(expression)
+    interpreter.interpret(statements)
 
     if (hadRuntimeError) return Status.RuntimeError
-
-    println(AstPrinter().print(expression!!))
 
     return Status.Success
 }

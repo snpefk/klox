@@ -3,12 +3,13 @@ plugins {
 }
 
 val generateAst = tasks.register("generateAst") {
-    description = "Generate AST classes from the Expr.ast file."
+    description = "Generate AST classes from the ast/*.ast files."
 
-    val inputFile = layout.projectDirectory.file("ast/Expr.ast")
+    val exprFile = layout.projectDirectory.file("ast/Expr.ast")
+    val stmtFile = layout.projectDirectory.file("ast/Stmt.ast")
     val outputDir = layout.buildDirectory.dir("generated/ast")
 
-    inputs.file(inputFile)
+    inputs.files(exprFile, stmtFile)
     outputs.dir(outputDir)
 
     doLast {
@@ -27,39 +28,42 @@ val generateAst = tasks.register("generateAst") {
             writer.appendLine("    visitor.visit$type$baseName(this)")
         }
 
-        val baseName = "Expr"
-        val definitions: List<String> = inputFile.asFile.readLines()
+        fun defineAst(baseName: String, definitions: List<String>) {
+            val outputFile: File = outputDir.get().file("$baseName.kt").asFile
+            outputFile.parentFile.mkdirs()
 
-        val outputFile: File = outputDir.get().file("$baseName.kt").asFile
-        outputFile.parentFile.mkdirs()
+            outputFile.writeText(buildString {
+                appendLine("sealed interface $baseName {")
 
-        outputFile.writeText(buildString {
-            appendLine("sealed interface $baseName {")
+                val types = definitions
+                    .filter { it.isNotBlank() }
+                    .map { definition ->
+                        val (name, fields) = definition.split(":", limit = 2).map { it.trim() }
 
-            val types = definitions
-                .filter { it.isNotBlank() }
-                .map { definition ->
-                    val (name, fields) = definition.split(":", limit = 2).map { it.trim() }
+                        val properties: List<String> = fields.split(",")
+                            .map { it.trim() }
+                            .map { it.split(" ") }
+                            .map { (type, field) -> "val $field: $type" }
 
-                    val properties: List<String> = fields.split(",")
-                        .map { it.trim() }
-                        .map { it.split(" ") }
-                        .map { (type, field) -> "val $field: $type" }
+                        name to properties
+                    }
 
-                    name to properties
+                defineVisitor(writer = this, baseName = baseName, types = types.map { it.first })
+                appendLine("fun<R> accept(visitor: Visitor<R>): R")
+
+                for ((name, properties) in types) {
+                    appendLine("  data class ${name}(${properties.joinToString(", ")}) : $baseName {")
+                    defineAccept(writer = this, baseName = baseName, type = name)
+                    appendLine("  }")
                 }
 
-            defineVisitor(writer = this, baseName = "Expr", types = types.map { it.first })
-            appendLine("fun<R> accept(visitor: Visitor<R>): R")
+                appendLine("}")
+            })
+        }
 
-            for ((name, properties) in types) {
-                appendLine("  data class ${name}(${properties.joinToString(", ")}) : $baseName {")
-                defineAccept(writer = this, baseName = baseName, type = name)
-                appendLine("  }")
-            }
+        defineAst("Expr", exprFile.asFile.readLines())
+        defineAst("Stmt", stmtFile.asFile.readLines())
 
-            appendLine("}")
-        })
     }
 }
 

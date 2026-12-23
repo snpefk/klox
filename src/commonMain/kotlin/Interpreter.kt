@@ -1,12 +1,19 @@
-class Interpreter : Expr.Visitor<Any?> {
+class Interpreter : Expr.Visitor<Any?>, Stmt.Visitor<Unit> {
 
-    fun interpret(expression: Expr?) {
+    private var environment = Environment()
+
+    fun interpret(statements: List<Stmt>) {
         try {
-            val value = evaluate(expression!!)
-            println(stringify(value))
+            for (statement in statements) {
+                execute(statement)
+            }
         } catch (error: RuntimeError) {
             runtimeError(error)
         }
+    }
+
+    private fun execute(stmt: Stmt) {
+        stmt.accept(this)
     }
 
     private fun stringify(obj: Any?): String {
@@ -23,13 +30,19 @@ class Interpreter : Expr.Visitor<Any?> {
         return obj.toString()
     }
 
+    override fun visitAssignExpr(expr: Expr.Assign): Any? {
+        val value = evaluate(expr.value)
+        environment.assign(expr.name, value)
+        return value
+    }
+
     override fun visitBinaryExpr(expr: Expr.Binary): Any? {
         val left: Any = evaluate(expr.left)!!
         val right: Any = evaluate(expr.right)!!
 
         when (expr.operator.type) {
             TokenType.MINUS -> {
-                checkNumberOperand(expr.operator, right);
+                checkNumberOperand(expr.operator, right)
                 return left as Double - right as Double
             }
 
@@ -46,12 +59,12 @@ class Interpreter : Expr.Visitor<Any?> {
             }
 
             TokenType.GREATER -> {
-                checkNumberOperands(expr.operator, left, right);
+                checkNumberOperands(expr.operator, left, right)
                 return left as Double > right as Double
             }
 
             TokenType.GREATER_EQUAL -> {
-                checkNumberOperands(expr.operator, left, right);
+                checkNumberOperands(expr.operator, left, right)
                 return left as Double >= right as Double
             }
 
@@ -61,7 +74,7 @@ class Interpreter : Expr.Visitor<Any?> {
             }
 
             TokenType.LESS_EQUAL -> {
-                checkNumberOperands(expr.operator, left, right);
+                checkNumberOperands(expr.operator, left, right)
                 return left as Double <= right as Double
             }
 
@@ -69,12 +82,12 @@ class Interpreter : Expr.Visitor<Any?> {
             TokenType.EQUAL_EQUAL -> return isEqual(left, right)
 
             TokenType.SLASH -> {
-                checkNumberOperands(expr.operator, left, right);
+                checkNumberOperands(expr.operator, left, right)
                 return left as Double / right as Double
             }
 
             TokenType.STAR -> {
-                checkNumberOperands(expr.operator, left, right);
+                checkNumberOperands(expr.operator, left, right)
                 return left as Double * right as Double
             }
 
@@ -125,6 +138,31 @@ class Interpreter : Expr.Visitor<Any?> {
         return null
     }
 
+
+    override fun visitBlockStmt(stmt: Stmt.Block) {
+        executeBlock(stmt.statements, Environment(environment))
+    }
+
+    fun executeBlock(
+        statements: List<Stmt?>,
+        environment: Environment
+    ) {
+        val previous: Environment = this.environment
+        try {
+            this.environment = environment
+
+            for (statement in statements) {
+                execute(statement!!)
+            }
+        } finally {
+            this.environment = previous
+        }
+    }
+
+    override fun visitVariableExpr(expr: Expr.Variable): Any? {
+        return environment.get(expr.name);
+    }
+
     private fun evaluate(expr: Expr): Any? {
         return expr.accept(this)
     }
@@ -133,5 +171,24 @@ class Interpreter : Expr.Visitor<Any?> {
         if (obj == null) return false
         if (obj is Boolean) return obj
         return true
+    }
+
+    override fun visitExpressionStmt(stmt: Stmt.Expression) {
+        evaluate(stmt.expression);
+    }
+
+    override fun visitPrintStmt(stmt: Stmt.Print) {
+        val value = evaluate(stmt.expression)
+        println(stringify(value))
+    }
+
+    override fun visitVarStmt(stmt: Stmt.Var) {
+        val value: Any? = if (stmt.initializer != null) {
+            evaluate(stmt.initializer)
+        } else {
+            null
+        }
+
+        environment.define(stmt.name.lexeme, value!!)
     }
 }
