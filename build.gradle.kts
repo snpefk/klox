@@ -83,6 +83,7 @@ kotlin {
 
         commonTest.dependencies {
             implementation(kotlin("test"))
+            implementation("org.jetbrains.kotlinx:kotlinx-io-core:0.8.0")
         }
     }
 }
