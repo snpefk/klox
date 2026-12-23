@@ -59,13 +59,14 @@ class Scanner(
                     addToken(TokenType.SLASH)
                 }
             }
+            '\r', '\t', ' ' -> {}
             'o' -> if (match('r')) addToken(TokenType.OR)
             '"' -> string()
             '\n' -> line++
             else -> when {
                 c.isDigit() -> number()
                 c.isLetter() || c == '_' -> identifier()
-                else -> error(line, "Unexpected character: $c")
+                else -> error(line, "Unexpected character: ${c.code}")
             }
         }
     }
