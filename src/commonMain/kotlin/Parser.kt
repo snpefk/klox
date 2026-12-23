@@ -114,7 +114,7 @@ class Parser(
     class ParseError : Throwable()
 
     private fun error(token: Token?, message: String?): ParseError {
-        error(token, message)
+        error(token?.line ?: 0, message ?: "")
         return ParseError()
     }
 
