@@ -52,7 +52,7 @@ val generateAst = tasks.register("generateAst") {
                 appendLine("fun<R> accept(visitor: Visitor<R>): R")
 
                 for ((name, properties) in types) {
-                    appendLine("  data class ${name}(${properties.joinToString(", ")}) : $baseName {")
+                    appendLine("  class ${name}(${properties.joinToString(", ")}) : $baseName {")
                     defineAccept(writer = this, baseName = baseName, type = name)
                     appendLine("  }")
                 }
