@@ -189,6 +189,6 @@ class Interpreter : Expr.Visitor<Any?>, Stmt.Visitor<Unit> {
             null
         }
 
-        environment.define(stmt.name.lexeme, value!!)
+        environment.define(stmt.name.lexeme, value)
     }
 }

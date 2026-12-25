@@ -28,7 +28,7 @@ class Environment(enclosing: Environment? = null, values: Map<String, Any> = mut
         throw RuntimeError(token = name, message = "Undefined variable '${name.lexeme}'.")
     }
 
-    fun define(name: String, value: Any) {
+    fun define(name: String, value: Any?) {
         values[name] = value
     }
 }
