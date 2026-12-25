@@ -16,6 +16,10 @@ internal class AstPrinter : Expr.Visitor<String> {
         )
     }
 
+    override fun visitCallExpr(expr: Expr.Call): String {
+        return parenthesize(name = "fun", expr.callee, *expr.arguments.toTypedArray())
+    }
+
     override fun visitGroupingExpr(expr: Expr.Grouping): String {
         return parenthesize("group", expr.expression)
     }

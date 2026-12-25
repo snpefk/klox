@@ -1,6 +1,21 @@
+import kotlin.time.Clock
+
 class Interpreter : Expr.Visitor<Any?>, Stmt.Visitor<Unit> {
 
-    private var environment = Environment()
+    val globals: Environment = Environment()
+
+    private var environment = globals
+
+    init {
+        globals.define("clock", object : LoxCallable {
+            override val arity: Int = 0
+
+            override fun call(interpreter: Interpreter, arguments: List<Any?>): Any =
+                Clock.System.now().toEpochMilliseconds() / 1000.0
+
+            override fun toString(): String = "<native fn>"
+        })
+    }
 
     fun interpret(statements: List<Stmt>) {
         try {
@@ -99,6 +114,25 @@ class Interpreter : Expr.Visitor<Any?>, Stmt.Visitor<Unit> {
         return null
     }
 
+    override fun visitCallExpr(expr: Expr.Call): Any? {
+        val callee: Any = evaluate(expr.callee)!!
+
+        val arguments = mutableListOf<Any?>()
+        for (argument in expr.arguments) {
+            arguments.add(evaluate(argument))
+        }
+
+        if (callee !is LoxCallable) {
+            throw RuntimeError(token = expr.paren, message = "Can only call functions and classes.")
+        }
+
+        val function: LoxCallable = callee
+        if (arguments.size != function.arity) {
+            throw RuntimeError(expr.paren, "Expected ${function.arity} arguments but got ${arguments.size}.")
+        }
+        return function.call(this, arguments)
+    }
+
     private fun checkNumberOperand(operator: Token?, operand: Any?) {
         if (operand is Double) return
         throw RuntimeError(operator, "Operand must be a number.")
@@ -156,7 +190,7 @@ class Interpreter : Expr.Visitor<Any?>, Stmt.Visitor<Unit> {
     }
 
     fun executeBlock(
-        statements: List<Stmt?>,
+        statements: List<Stmt>,
         environment: Environment
     ) {
         val previous: Environment = this.environment
@@ -164,7 +198,7 @@ class Interpreter : Expr.Visitor<Any?>, Stmt.Visitor<Unit> {
             this.environment = environment
 
             for (statement in statements) {
-                execute(statement!!)
+                execute(statement)
             }
         } finally {
             this.environment = previous
@@ -172,7 +206,7 @@ class Interpreter : Expr.Visitor<Any?>, Stmt.Visitor<Unit> {
     }
 
     override fun visitVariableExpr(expr: Expr.Variable): Any? {
-        return environment.get(expr.name);
+        return environment.get(expr.name)
     }
 
     private fun evaluate(expr: Expr): Any? {
@@ -186,7 +220,12 @@ class Interpreter : Expr.Visitor<Any?>, Stmt.Visitor<Unit> {
     }
 
     override fun visitExpressionStmt(stmt: Stmt.Expression) {
-        evaluate(stmt.expression);
+        evaluate(stmt.expression)
+    }
+
+    override fun visitFunctionStmt(stmt: Stmt.Function) {
+        val function = LoxFunction(stmt, environment)
+        environment.define(stmt.name.lexeme, function)
     }
 
     override fun visitIfStmt(stmt: Stmt.If) {
@@ -202,6 +241,12 @@ class Interpreter : Expr.Visitor<Any?>, Stmt.Visitor<Unit> {
         println(stringify(value))
     }
 
+    override fun visitReturnStmt(stmt: Stmt.Return) {
+        val value: Any? = stmt.value?.let { evaluate(it) }
+
+        throw Return(value)
+    }
+
     override fun visitVarStmt(stmt: Stmt.Var) {
         val value: Any? = if (stmt.initializer != null) {
             evaluate(stmt.initializer)
@@ -214,7 +259,7 @@ class Interpreter : Expr.Visitor<Any?>, Stmt.Visitor<Unit> {
 
     override fun visitWhileStmt(stmt: Stmt.While) {
         while (isTruthy(evaluate(stmt.condition))) {
-            execute(stmt.body);
+            execute(stmt.body)
         }
     }
 }
