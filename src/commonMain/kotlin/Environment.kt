@@ -10,8 +10,8 @@ class Environment(enclosing: Environment? = null, values: Map<String, Any> = mut
         }
 
         if (enclosing != null) {
-            enclosing.assign(name, value);
-            return;
+            enclosing.assign(name, value)
+            return
         }
 
         throw RuntimeError(token = name, message = "Undefined variable '${name.lexeme}'.")
@@ -23,12 +23,29 @@ class Environment(enclosing: Environment? = null, values: Map<String, Any> = mut
             return values[name.lexeme]
         }
 
-        if (enclosing != null) return enclosing.get(name);
+        if (enclosing != null) return enclosing.get(name)
 
         throw RuntimeError(token = name, message = "Undefined variable '${name.lexeme}'.")
     }
 
     fun define(name: String, value: Any?) {
         values[name] = value
+    }
+
+    fun assignAt(distance: Int, name: Token, value: Any?) {
+        ancestor(distance).values[name.lexeme] = value
+    }
+
+    fun getAt(distance: Int, name: String?): Any? {
+        return ancestor(distance).values.get(name)
+    }
+
+    fun ancestor(distance: Int): Environment {
+        var environment = this
+        for (_ in 0..<distance) {
+            environment = environment.enclosing!!
+        }
+
+        return environment
     }
 }

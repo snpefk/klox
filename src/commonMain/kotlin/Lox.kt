@@ -25,6 +25,9 @@ fun run(source: String): Status  {
     // Stop if there was a syntax error.
     if (hadError) return Status.Error
 
+    val resolver = Resolver(interpreter)
+    resolver.resolve(statements)
+
     interpreter.interpret(statements)
 
     if (hadRuntimeError) return Status.RuntimeError
